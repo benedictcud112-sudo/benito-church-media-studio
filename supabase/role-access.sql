@@ -124,6 +124,12 @@ grant update on public.bcms_profiles to authenticated;
 grant insert, select on public.bcms_activity to authenticated;
 grant usage, select on sequence public.bcms_activity_id_seq to authenticated;
 
+-- Backfill users that already existed before this migration was installed.
+insert into public.bcms_profiles (id, email, display_name, role)
+select u.id, u.email, coalesce(u.raw_user_meta_data->>'full_name', split_part(coalesce(u.email,''),'@',1)), 'guest'
+from auth.users u
+on conflict (id) do nothing;
+
 -- FIRST ADMIN BOOTSTRAP:
 -- 1. Create your own user in Supabase Dashboard > Authentication > Users.
 -- 2. Replace the email below with that exact email and run this statement.
